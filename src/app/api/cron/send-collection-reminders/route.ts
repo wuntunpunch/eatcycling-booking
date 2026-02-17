@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { NextRequest, NextResponse } from 'next/server';
 import { sendCollectionReminder } from '@/lib/whatsapp';
 import { ServiceType } from '@/lib/types';
+import { COLLECTION_REMINDER_DAYS } from '@/lib/constants';
 
 function getSupabaseClient() {
   return createClient(
@@ -49,11 +50,11 @@ export async function GET(request: NextRequest) {
   const supabase = getSupabaseClient();
 
   try {
-    // Find bookings that are ready, have ready_at set, are 3+ days old,
-    // and either have no reminder sent or last reminder was 3+ days ago
-    const threeDaysAgo = new Date();
-    threeDaysAgo.setDate(threeDaysAgo.getDate() - 3);
-    const threeDaysAgoISO = threeDaysAgo.toISOString();
+    // Find bookings that are ready, have ready_at set, meet the days threshold,
+    // and either have no reminder sent or last reminder was that many days ago
+    const thresholdDate = new Date();
+    thresholdDate.setDate(thresholdDate.getDate() - COLLECTION_REMINDER_DAYS);
+    const thresholdDateISO = thresholdDate.toISOString();
 
     const { data: bookings, error: fetchError } = await supabase
       .from('bookings')
@@ -63,8 +64,8 @@ export async function GET(request: NextRequest) {
       `)
       .eq('status', 'ready')
       .not('ready_at', 'is', null)
-      .lt('ready_at', threeDaysAgoISO)
-      .or(`collection_reminder_sent_at.is.null,collection_reminder_sent_at.lt.${threeDaysAgoISO}`);
+      .lt('ready_at', thresholdDateISO)
+      .or(`collection_reminder_sent_at.is.null,collection_reminder_sent_at.lt.${thresholdDateISO}`);
 
     if (fetchError) {
       console.error('Error fetching bookings for collection reminders:', fetchError);
