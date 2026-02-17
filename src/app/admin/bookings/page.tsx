@@ -4,6 +4,7 @@ import { useEffect, useState, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { SERVICE_LABELS, BookingWithCustomer } from '@/lib/types';
+import { COLLECTION_REMINDER_DAYS } from '@/lib/constants';
 import { AdminHeader } from '@/components/admin-header';
 import { CacheSync } from '@/components/cache-sync';
 import { FallbackBanner } from '@/components/fallback-banner';
@@ -312,7 +313,7 @@ export default function BookingsPage() {
     const now = new Date();
     const diffDays = Math.floor((now.getTime() - readyDate.getTime()) / (1000 * 60 * 60 * 24));
     
-    return diffDays >= 3;
+    return diffDays >= COLLECTION_REMINDER_DAYS;
   }
 
   function getDaysWaiting(booking: BookingWithCustomer): number | null {

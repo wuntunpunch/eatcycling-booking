@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { NextRequest, NextResponse } from 'next/server';
 import { sendCollectionReminder } from '@/lib/whatsapp';
 import { ServiceType } from '@/lib/types';
+import { COLLECTION_REMINDER_DAYS } from '@/lib/constants';
 
 function getSupabaseClient() {
   return createClient(
@@ -43,7 +44,7 @@ export async function POST(
       );
     }
 
-    // Validate ready_at is set and is 3+ days ago
+    // Validate ready_at is set and meets minimum days threshold
     if (!booking.ready_at) {
       return NextResponse.json(
         { message: 'Booking does not have a ready_at timestamp' },
@@ -55,9 +56,9 @@ export async function POST(
     const now = new Date();
     const diffDays = Math.floor((now.getTime() - readyDate.getTime()) / (1000 * 60 * 60 * 24));
 
-    if (diffDays < 3) {
+    if (diffDays < COLLECTION_REMINDER_DAYS) {
       return NextResponse.json(
-        { message: `Booking has only been ready for ${diffDays} day${diffDays !== 1 ? 's' : ''}. Reminders are only sent after 3 days.` },
+        { message: `Booking has only been ready for ${diffDays} day${diffDays !== 1 ? 's' : ''}. Reminders are only sent after ${COLLECTION_REMINDER_DAYS} days.` },
         { status: 400 }
       );
     }
